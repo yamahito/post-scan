@@ -145,3 +145,7 @@ When testing manually with `scanimage`, stop scanbd first
    timestamp fallback~~
 5. ~~Email the PDF with that summary; email failures too~~
 6. Small status web page: queue, history, retry, resend
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
