@@ -24,3 +24,13 @@ JPEG_QUALITY=75
 # OCR
 OCR_LANG=eng
 ROTATE_THRESHOLD=8
+
+# Summary and naming (Claude API). Leave the key empty to skip this step.
+# Keep the real key only in /etc/post-scan/config, never in git.
+ANTHROPIC_API_KEY=
+LLM_MODEL=claude-haiku-5-5
+
+# Household members, one per line: "Name: how post addresses them; ...".
+# Joint names and "The Occupier" are recognised as the whole household.
+HOUSEHOLD='Alex: Alex Smith; Mr A Smith
+Sam: Samantha Smith; Mrs S Smith; Sam Smith'

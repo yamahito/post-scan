@@ -6,7 +6,8 @@
 # post-worker.timer as a periodic backstop. Each batch moves
 #   inbox/ -> work/ -> done/   (or failed/)
 # and can be resumed: a batch with a PDF but no TIFFs skips page
-# processing, and one marked .ocr-done skips OCR.
+# processing, one marked .ocr-done skips OCR, and one marked
+# .summary-done skips the summary.
 set -uo pipefail
 umask 002
 shopt -s nullglob
@@ -48,8 +49,9 @@ while :; do
     continue
   fi
 
+  rm -f "$work/ocr.pdf"   # leftover from an interrupted OCR run
   tiffs=("$work"/page-*.tif)
-  pdfs=("$work"/post-*.pdf)
+  pdfs=("$work"/*.pdf)
   if (( ${#tiffs[@]} )); then
     log "processing pages"
     run /usr/local/bin/post-process.py "$work" --delete-tiffs
@@ -63,7 +65,7 @@ while :; do
       mv "$work" "$BASE/failed/"
       continue
     fi
-    pdfs=("$work"/post-*.pdf)
+    pdfs=("$work"/*.pdf)
   elif (( ${#pdfs[@]} )); then
     log "resuming from existing PDF"
   else
@@ -89,7 +91,20 @@ while :; do
     fi
   fi
 
-  # Step 4 (summarise, name, addressee) and step 5 (email) will go here.
+  if [[ -e $work/.summary-done ]]; then
+    log "summary already done"
+  else
+    log "summarising"
+    # Never blocks the letter: on failure the PDF keeps its timestamp name and
+    # summary.json records why, for the email to explain.
+    if run /usr/local/bin/post-summarise.py "$work"; then
+      touch "$work/.summary-done"
+    else
+      log "no summary; keeping the timestamp name"
+    fi
+  fi
+
+  # Step 5 (email) will go here.
 
   log "done"
   mv "$work" "$BASE/done/"

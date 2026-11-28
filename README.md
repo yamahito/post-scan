@@ -5,8 +5,10 @@ document scanner and a Raspberry Pi, even a first-generation one.
 
 Put a letter in the scanner and press its button. A few minutes later it has
 been turned into a compact, searchable PDF with blank pages removed and
-sideways pages turned upright. Later stages will summarise it, name it and
-email it to you.
+sideways pages turned upright, then described by Claude: who sent it, who
+it's for, what it's about, and whether it can be ignored, needs reading,
+needs a reply or needs some other action. The PDF is named after it.
+A later stage will email it to you.
 
 ## Hardware it was built on
 
@@ -26,6 +28,8 @@ inbox/ changes ─► post-worker.path ─► post-worker.sh, one batch at a tim
     inbox/ ─► work/
       post-process.py : drop blank pages, colour or grey per page, JPEG, one PDF
       ocrmypdf        : rotate sideways pages, add a text layer, write text.txt
+      post-summarise.py : describe the letter with Claude (summary.json),
+                          rename the PDF "<date> <sender> - <title>.pdf"
     work/ ─► done/        (or failed/)
 post-worker.timer: every 15 minutes, catches anything missed
 ```
@@ -36,8 +40,27 @@ post-worker.timer: every 15 minutes, catches anything missed
   everything else becomes greyscale, about half the size.
 - **Interrupted batches are resumed**: a batch with a PDF but no TIFFs skips
   page processing, and one marked `.ocr-done` skips OCR.
-- **OCR is best-effort**: if it fails, the batch continues without a text layer
-  rather than getting stuck.
+- **OCR and the summary are best-effort**: if either fails, the batch carries
+  on (without a text layer, or with its timestamp name) rather than getting
+  stuck. `summary.json` records why a summary is missing.
+- **Each batch keeps a `log.txt`**, because the Pi's journal doesn't survive
+  a reboot.
+
+### What the summary records
+
+`summary.json` holds the sender, the letter's date, a short title, a one- or
+two-sentence summary, the addressee as written and which household member
+that is, any actions and deadline, and a **disposition**:
+
+| Disposition | Meaning |
+|---|---|
+| `ignore` | Nothing to read closely or do: marketing, routine statements, receipts |
+| `read` | Worth reading and understanding, but needs no reply or action |
+| `respond` | Needs a reply to the sender: form, call, booking, opting out |
+| `act` | Needs some other action: pay, attend, renew, cancel, submit a reading |
+
+Only the OCR text is sent to the API, never the page images. A typical letter
+uses a couple of thousand tokens: a small fraction of a penny with Claude Haiku.
 
 ## Layout
 
@@ -46,6 +69,7 @@ post-worker.timer: every 15 minutes, catches anything missed
 | `scanbd/post-scan.sh` | `/etc/scanbd/scripts/` | Run by the scan button; scans only |
 | `bin/post-worker.sh` | `/usr/local/bin/` | Queue worker |
 | `bin/post-process.py` | `/usr/local/bin/` | Pages to PDF |
+| `bin/post-summarise.py` | `/usr/local/bin/` | Summary and naming via the Claude API |
 | `systemd/post-worker.*` | `/etc/systemd/system/` | Path watcher, service, backstop timer |
 | `config.example` | `/etc/post-scan/config` | Settings (only if no config exists yet) |
 
@@ -69,9 +93,11 @@ curl -fsSL https://github.com/OWNER/post-scan/releases/latest/download/post-scan
   | tar xz -C /tmp && sudo /tmp/post-scan/install.sh
 ```
 
-Run the same command to update. Your config is never overwritten, and
+Run the same command to update. Your config is never overwritten (so after
+an update, compare it with `config.example` for new settings), and
 `cat /usr/local/share/post-scan/VERSION` shows what's installed. Then check
-`/etc/post-scan/config`, especially `SCANNER_DEVICE` (see `scanimage -L`).
+`/etc/post-scan/config`, especially `SCANNER_DEVICE` (see `scanimage -L`),
+`ANTHROPIC_API_KEY` and `HOUSEHOLD`.
 
 (Release downloads only work without a login on a public repository. On a
 private one you'd need a token and the GitHub API.)
@@ -99,7 +125,7 @@ When testing manually with `scanimage`, stop scanbd first
 1. ~~Scan from the button~~
 2. ~~Blank-page removal, colour or grey per page, JPEG, PDF~~
 3. ~~OCR with automatic rotation, in a background queue~~
-4. Summarise, name and identify the addressee using an LLM API (Claude Haiku),
-   with a timestamp fallback
+4. ~~Summarise, name and identify the addressee using Claude, with a
+   timestamp fallback~~
 5. Email the PDF with that summary; email failures too
 6. Small status web page: queue, history, retry, resend
