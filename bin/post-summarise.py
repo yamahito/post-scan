@@ -80,8 +80,11 @@ def tool_schema(people):
                                 "description": "What it needs: " + " ".join(
                                     f"'{k}': {v}" for k, v in DISPOSITIONS.items())},
                 "actions": {"type": "array", "items": {"type": "string"},
-                            "description": "Specific things to do, as short imperatives. "
-                                           "Empty for 'ignore' and usually for 'read'."},
+                            "description": "The next steps needed to deal with this letter, "
+                                           "as short imperatives (e.g. 'Call 0114 226 5475 to "
+                                           "book'). Not advice for later, such as what to bring "
+                                           "to an appointment; mention that in the summary if "
+                                           "important. Empty for 'ignore' and usually for 'read'."},
                 "deadline": {"type": ["string", "null"],
                              "description": "Date by which action is needed, YYYY-MM-DD, worked "
                                           "out from the letter date if it says e.g. 'within 4 "
