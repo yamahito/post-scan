@@ -28,6 +28,8 @@ from pathlib import Path
 
 API_URL = os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com") + "/v1/messages"
 MODEL = os.environ.get("LLM_MODEL", "claude-haiku-5-5")
+SENDER_CHARS = 40          # filename parts are cut at word boundaries
+TITLE_CHARS = 60
 MAX_TEXT_CHARS = 30_000   # far more than any letter; guards against runaway OCR
 TIMEOUT_S = 90
 RETRIES = 3
@@ -64,7 +66,8 @@ def tool_schema(people):
             "type": "object",
             "properties": {
                 "sender": {"type": "string",
-                           "description": "Organisation or person who sent it, short form "
+                           "description": "Organisation or person who sent it, in at most "
+                                          "4 words, without departments or brackets "
                                           "(e.g. 'Sheffield Teaching Hospitals', 'HMRC')."},
                 "letter_date": {"type": ["string", "null"],
                                 "description": "Date printed on the letter, YYYY-MM-DD, or null."},
@@ -139,10 +142,16 @@ def call_api(key, people, text):
     raise RuntimeError(last)
 
 
-def safe_filename(s, limit=120):
+def clean(s, limit):
+    """Make s safe for a filename and at most `limit` characters, cutting at a
+    word boundary rather than mid-word."""
     s = re.sub(r'[\\/:*?"<>|\x00-\x1f]', " ", s)
     s = re.sub(r"\s+", " ", s).strip(" .")
-    return s[:limit].rstrip(" .")
+    if len(s) > limit:
+        s = s[:limit + 1].rsplit(" ", 1)[0] if " " in s[:limit + 1] else s[:limit]
+    if s.count("(") > s.count(")"):      # don't leave a bracket hanging open
+        s = s[:s.rfind("(")]
+    return s.rstrip(" .,;-")
 
 
 def main():
@@ -182,7 +191,12 @@ def main():
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", when):
             m = re.match(r"(\d{4})(\d{2})(\d{2})", folder.name)
             when = "-".join(m.groups()) if m else ""
-        name = safe_filename(f"{when} {fields.get('sender', '')} - {fields.get('title', '')}")
+        name = " ".join(p for p in (
+            when,
+            clean(re.sub(r"\([^)]*\)", "", fields.get("sender", "")), SENDER_CHARS),
+            "-",
+            clean(fields.get("title", ""), TITLE_CHARS),
+        ) if p).strip(" -")
         if name:
             target = folder / f"{name}.pdf"
             if target != pdfs[0]:
