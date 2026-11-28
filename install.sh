@@ -21,4 +21,5 @@ systemctl reset-failed post-worker.service post-worker.path 2>/dev/null || true
 systemctl enable post-worker.path post-worker.timer
 systemctl restart post-worker.path post-worker.timer
 
-echo "Installed. Follow progress with: journalctl -f -t post-scan -t post-worker"
+install -D -m 644 version.txt /usr/local/share/post-scan/VERSION
+echo "Installed post-scan $(cat version.txt). Follow progress with: journalctl -f -t post-scan -t post-worker"
