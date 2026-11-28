@@ -27,6 +27,11 @@ for f in "$BASE"/inbox/*; do
   fi
 done
 
+# Log to the journal and to the batch's own log.txt
+log() { echo "$name: $*"; echo "$(date '+%F %T') $*" >> "$work/log.txt"; }
+# Run a command, copying its output to the journal and log.txt; keep its status
+run() { "$@" 2>&1 | tee -a "$work/log.txt"; return "${PIPESTATUS[0]}"; }
+
 declare -A skip=()
 while :; do
   name=
@@ -46,46 +51,46 @@ while :; do
   tiffs=("$work"/page-*.tif)
   pdfs=("$work"/post-*.pdf)
   if (( ${#tiffs[@]} )); then
-    echo "$name: processing pages"
-    /usr/local/bin/post-process.py "$work" --delete-tiffs
+    log "processing pages"
+    run /usr/local/bin/post-process.py "$work" --delete-tiffs
     rc=$?
     if (( rc == 2 )); then
-      echo "$name: every page blank, discarding"
+      log "every page blank, discarding"
       rm -rf "$work"
       continue
     elif (( rc != 0 )); then
-      echo "$name: page processing failed (exit $rc), moved to failed/"
+      log "page processing failed (exit $rc), moved to failed/"
       mv "$work" "$BASE/failed/"
       continue
     fi
     pdfs=("$work"/post-*.pdf)
   elif (( ${#pdfs[@]} )); then
-    echo "$name: resuming from existing PDF"
+    log "resuming from existing PDF"
   else
-    echo "$name: no pages and no PDF, moved to failed/"
+    log "no pages and no PDF, moved to failed/"
     mv "$work" "$BASE/failed/"
     continue
   fi
   pdf=${pdfs[0]}
 
   if [[ -e $work/.ocr-done ]]; then
-    echo "$name: OCR already done"
+    log "OCR already done"
   else
-    echo "$name: running OCR"
-    if ocrmypdf --rotate-pages --rotate-pages-threshold "${ROTATE_THRESHOLD:-8}" \
+    log "running OCR"
+    if run ocrmypdf --rotate-pages --rotate-pages-threshold "${ROTATE_THRESHOLD:-8}" \
          -l "${OCR_LANG:-eng}" -j 1 --output-type pdf --optimize 0 \
          --sidecar "$work/text.txt" "$pdf" "$work/ocr.pdf"; then
       mv "$work/ocr.pdf" "$pdf"
       touch "$work/.ocr-done"
     else
       # OCR is a nice-to-have: carry on with the plain PDF rather than stall.
-      echo "$name: OCR failed, keeping the PDF without a text layer"
+      log "OCR failed, keeping the PDF without a text layer"
       rm -f "$work/ocr.pdf"
     fi
   fi
 
   # Step 4 (summarise, name, addressee) and step 5 (email) will go here.
 
+  log "done"
   mv "$work" "$BASE/done/"
-  echo "$name: done"
 done
