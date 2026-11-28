@@ -4,10 +4,9 @@
 #
 # Started by post-worker.path when something arrives in the inbox, and by
 # post-worker.timer as a periodic backstop. Each batch moves
-#   inbox/ -> work/ -> done/   (or failed/)
+#   inbox/ -> work/ -> done/   (or failed/, or retry/ if email failed)
 # and can be resumed: a batch with a PDF but no TIFFs skips page
-# processing, one marked .ocr-done skips OCR, and one marked
-# .summary-done skips the summary.
+# processing, and .ocr-done, .summary-done and .emailed skip those steps.
 set -uo pipefail
 umask 002
 shopt -s nullglob
@@ -25,6 +24,16 @@ for f in "$BASE"/inbox/*; do
   if [[ ! -d $f ]]; then
     echo "$(basename "$f"): not a scan folder, moved to failed/"
     mv "$f" "$BASE/failed/" || echo "$(basename "$f"): could not move it either"
+  fi
+done
+
+# Batches whose email failed wait in retry/ until their .retry-after time.
+now=$(date +%s)
+for d in "$BASE"/retry/*/; do
+  due=$(cat "$d.retry-after" 2>/dev/null || echo 0)
+  if (( now >= due )); then
+    echo "$(basename "$d"): retrying email"
+    mv "${d%/}" "$BASE/inbox/" || echo "$(basename "$d"): could not re-queue"
   fi
 done
 
@@ -104,7 +113,34 @@ while :; do
     fi
   fi
 
-  # Step 5 (email) will go here.
+  if [[ -e $work/.emailed ]]; then
+    log "already emailed"
+  else
+    log "emailing"
+    run /usr/local/bin/post-email.py "$work"
+    rc=$?
+    if (( rc == 0 )); then
+      touch "$work/.emailed"
+      rm -f "$work/.retry-after"
+    elif (( rc == 3 )); then
+      log "email not configured; leaving the letter in done/"
+    else
+      # Probably the network or the mail server: try again later, but give
+      # up eventually so a permanent problem shows up in failed/.
+      tries=$(( $(cat "$work/.email-attempts" 2>/dev/null || echo 0) + 1 ))
+      echo "$tries" > "$work/.email-attempts"
+      if (( tries >= ${EMAIL_MAX_ATTEMPTS:-48} )); then
+        log "email failed $tries times, moved to failed/"
+        mv "$work" "$BASE/failed/"
+        continue
+      fi
+      wait=${EMAIL_RETRY_MINUTES:-15}
+      echo $(( $(date +%s) + wait * 60 )) > "$work/.retry-after"
+      log "email failed (attempt $tries), retrying in about $wait minutes"
+      mv "$work" "$BASE/retry/"
+      continue
+    fi
+  fi
 
   log "done"
   mv "$work" "$BASE/done/"

@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-install -d -o saned -g scanner -m 2775 /srv/post/{scanning,inbox,work,done,failed}
-install -m 755 bin/post-process.py bin/post-summarise.py bin/post-worker.sh /usr/local/bin/
+install -d -o saned -g scanner -m 2775 /srv/post/{scanning,inbox,work,done,failed,retry}
+install -m 755 bin/post-process.py bin/post-summarise.py bin/post-email.py bin/post-worker.sh /usr/local/bin/
 install -d /etc/scanbd/scripts
 install -m 755 scanbd/post-scan.sh /etc/scanbd/scripts/
 

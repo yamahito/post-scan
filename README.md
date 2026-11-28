@@ -7,8 +7,8 @@ Put a letter in the scanner and press its button. A few minutes later it has
 been turned into a compact, searchable PDF with blank pages removed and
 sideways pages turned upright, then described by Claude: who sent it, who
 it's for, what it's about, and whether it can be ignored, needs reading,
-needs a reply or needs some other action. The PDF is named after it.
-A later stage will email it to you.
+needs a reply or needs some other action. The PDF is named after it and
+emailed to you with that summary in the message.
 
 ## Hardware it was built on
 
@@ -30,7 +30,8 @@ inbox/ changes ─► post-worker.path ─► post-worker.sh, one batch at a tim
       ocrmypdf        : rotate sideways pages, add a text layer, write text.txt
       post-summarise.py : describe the letter with Claude (summary.json),
                           rename the PDF "<date> <sender> - <title>.pdf"
-    work/ ─► done/        (or failed/)
+      post-email.py     : email the PDF, with the summary as the message
+    work/ ─► done/        (or failed/; or retry/ if email failed)
 post-worker.timer: every 15 minutes, catches anything missed
 ```
 
@@ -45,6 +46,20 @@ post-worker.timer: every 15 minutes, catches anything missed
   stuck. `summary.json` records why a summary is missing.
 - **Each batch keeps a `log.txt`**, because the Pi's journal doesn't survive
   a reboot.
+
+### Email
+
+Each letter arrives as one email with the PDF attached. The subject says what
+it needs, for example
+`[Post] Respond by Tue 1 Dec: Diabetic eye screening final reminder (Sheffield Teaching Hospitals)`,
+and the message holds the summary, the to-do list, and who it's for. If the
+summary failed, you still get the PDF, with a message saying why.
+
+The Pi has to log in to a mail server to send (sending directly from a home
+connection is blocked or binned as spam), so use an account that exists only
+for this, such as a separate Gmail account with an app password, never your
+own. If sending fails, the batch waits in `retry/` and is tried again every 15
+minutes, for up to 12 hours, before going to `failed/`.
 
 ### What the summary records
 
@@ -70,6 +85,7 @@ uses a couple of thousand tokens: a small fraction of a penny with Claude Haiku.
 | `bin/post-worker.sh` | `/usr/local/bin/` | Queue worker |
 | `bin/post-process.py` | `/usr/local/bin/` | Pages to PDF |
 | `bin/post-summarise.py` | `/usr/local/bin/` | Summary and naming via the Claude API |
+| `bin/post-email.py` | `/usr/local/bin/` | Email delivery |
 | `systemd/post-worker.*` | `/etc/systemd/system/` | Path watcher, service, backstop timer |
 | `config.example` | `/etc/post-scan/config` | Settings (only if no config exists yet) |
 
@@ -97,7 +113,7 @@ Run the same command to update. Your config is never overwritten (so after
 an update, compare it with `config.example` for new settings), and
 `cat /usr/local/share/post-scan/VERSION` shows what's installed. Then check
 `/etc/post-scan/config`, especially `SCANNER_DEVICE` (see `scanimage -L`),
-`ANTHROPIC_API_KEY` and `HOUSEHOLD`.
+`ANTHROPIC_API_KEY`, `HOUSEHOLD` and the email settings.
 
 (Release downloads only work without a login on a public repository. On a
 private one you'd need a token and the GitHub API.)
@@ -127,5 +143,5 @@ When testing manually with `scanimage`, stop scanbd first
 3. ~~OCR with automatic rotation, in a background queue~~
 4. ~~Summarise, name and identify the addressee using Claude, with a
    timestamp fallback~~
-5. Email the PDF with that summary; email failures too
+5. ~~Email the PDF with that summary; email failures too~~
 6. Small status web page: queue, history, retry, resend

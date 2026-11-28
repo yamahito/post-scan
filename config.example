@@ -34,3 +34,16 @@ LLM_MODEL=claude-haiku-5-5
 # Joint names and "The Occupier" are recognised as the whole household.
 HOUSEHOLD='Alex: Alex Smith; Mr A Smith
 Sam: Samantha Smith; Mrs S Smith; Sam Smith'
+
+# Email. The Pi logs in to send, so use an account that exists only for this
+# (e.g. a separate Gmail account with an app password), not your own.
+# Port 465 uses SSL; 587 uses STARTTLS. Leave SMTP_HOST empty to skip email.
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_USER=
+SMTP_PASSWORD=
+MAIL_FROM=
+MAIL_TO=
+# If sending fails, retry every this many minutes, up to this many times
+EMAIL_RETRY_MINUTES=15
+EMAIL_MAX_ATTEMPTS=48
