@@ -1,0 +1,34 @@
+# Conventional commits on main -> release-please keeps a release PR open with
+# the next version and changelog. Merging that PR tags a release, and this
+# workflow attaches post-scan.tar.gz to it, so a Pi can install with curl.
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - if: ${{ steps.release.outputs.release_created }}
+        uses: actions/checkout@v4
+
+      - name: Attach install tarball
+        if: ${{ steps.release.outputs.release_created }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          git archive --format=tar.gz --prefix=post-scan/ -o post-scan.tar.gz HEAD
+          gh release upload "$TAG" post-scan.tar.gz
