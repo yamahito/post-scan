@@ -62,14 +62,26 @@ Point scanbd's scan action at the script: in `/etc/scanbd/scanbd.conf`, in
 `action scan`, set `script = "post-scan.sh"`. It's also worth making it
 trigger on `from-value = 0`, `to-value = 1`.
 
-Then, from this repository:
+Then install the latest release (no git needed on the Pi):
 
 ```
-sudo ./install.sh
+curl -fsSL https://github.com/OWNER/post-scan/releases/latest/download/post-scan.tar.gz \
+  | tar xz -C /tmp && sudo /tmp/post-scan/install.sh
 ```
 
-Check `/etc/post-scan/config`, especially `SCANNER_DEVICE` (see `scanimage -L`).
-To update, run `git pull && sudo ./install.sh`. Your config is never overwritten.
+Run the same command to update. Your config is never overwritten, and
+`cat /usr/local/share/post-scan/VERSION` shows what's installed. Then check
+`/etc/post-scan/config`, especially `SCANNER_DEVICE` (see `scanimage -L`).
+
+(Release downloads only work without a login on a public repository. On a
+private one you'd need a token and the GitHub API.)
+
+## Releasing
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/).
+On every push to `main`, release-please updates a release PR with the next
+version and changelog. Merging it tags the release, and the workflow attaches
+`post-scan.tar.gz`, built with `git archive`.
 
 ## Day-to-day
 
