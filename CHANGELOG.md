@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/yamahito/post-scan/compare/post-scan-v1.0.0...post-scan-v1.1.0) (2026-11-28)
+
+
+### Features
+
+* describe and name each letter with Claude ([103582b](https://github.com/yamahito/post-scan/commit/103582bc1ad9e7f33c4d7e9d3861666e87eb9bda))
+* **worker:** keep a log.txt in each batch folder ([e790b61](https://github.com/yamahito/post-scan/commit/e790b61ca1a92f622782a7d54a5c8d80d1266314))
+
 ## 1.0.0 (2026-11-28)
 
 
