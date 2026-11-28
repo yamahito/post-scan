@@ -15,10 +15,10 @@ if [[ ! -e /etc/post-scan/config ]]; then
   echo "Created /etc/post-scan/config from config.example: check it."
 fi
 
-install -m 644 systemd/post-worker.{path,service} /etc/systemd/system/
+install -m 644 systemd/post-worker.{path,service,timer} /etc/systemd/system/
 systemctl daemon-reload
 systemctl reset-failed post-worker.service post-worker.path 2>/dev/null || true
-systemctl enable post-worker.path
-systemctl restart post-worker.path
+systemctl enable post-worker.path post-worker.timer
+systemctl restart post-worker.path post-worker.timer
 
 echo "Installed. Follow progress with: journalctl -f -t post-scan -t post-worker"

@@ -1,0 +1,12 @@
+[Unit]
+Description=Periodic backstop for the scanned-post worker
+
+[Timer]
+# Catches anything that arrived while the worker was busy, after a reboot,
+# or that needs a retry after a temporary failure.
+OnBootSec=2min
+OnUnitInactiveSec=15min
+Unit=post-worker.service
+
+[Install]
+WantedBy=timers.target

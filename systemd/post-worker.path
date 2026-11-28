@@ -2,7 +2,10 @@
 Description=Watch for newly scanned post
 
 [Path]
-DirectoryNotEmpty=/srv/post/inbox
+# React to things arriving in the inbox (an event), rather than to the
+# inbox being non-empty (a state): a stuck batch can't cause a restart loop.
+PathChanged=/srv/post/inbox
+Unit=post-worker.service
 
 [Install]
 WantedBy=multi-user.target
