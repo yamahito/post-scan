@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch for newly scanned post
+
+[Path]
+DirectoryNotEmpty=/srv/post/inbox
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Process scanned post (PDF, OCR, summary, email)
+
+[Service]
+Type=oneshot
+User=saned
+Group=scanner
+UMask=0002
+ExecStart=/usr/local/bin/post-worker.sh
+TimeoutStartSec=infinity
+SyslogIdentifier=post-worker
+# Stay out of the way of scanning and everything else on a single core
+Nice=10
+IOSchedulingClass=idle
