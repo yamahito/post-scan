@@ -1,0 +1,4 @@
+# Real configuration holds secrets; only config.example belongs in git
+config
+*.local
+__pycache__/

@@ -9,6 +9,7 @@ Then combine the kept JPEGs into a single PDF with img2pdf.
 
 Usage: post-process.py DIR [--delete-tiffs]
 """
+import os
 import sys
 from pathlib import Path
 
@@ -16,15 +17,18 @@ import numpy as np
 import img2pdf
 from PIL import Image
 
-# --- Tunable thresholds -----------------------------------------------------
-DPI = 200                # must match the scanimage --resolution
-BORDER_MM = 5            # ignore this much at each edge (feed marks, shadows)
-DARK_MARGIN = 50         # a pixel is "ink" if this much darker than the paper
-BLANK_LIMIT = 0.1        # % of ink pixels below which a page counts as blank
-CHROMA_MARGIN = 40       # a pixel is "coloured" if this much more saturated than the paper
-COLOUR_LIMIT = 0.2       # % of coloured pixels above which a page is kept in colour
-JPEG_QUALITY = 75
-ANALYSIS_REDUCE = 2      # analyse at half size: faster on a Pi 1, and smooths out specks
+# --- Tunable thresholds (overridden from /etc/post-scan/config) ------------
+def _env(name, default, kind=float):
+    return kind(os.environ.get(name, default))
+
+DPI = _env("SCAN_DPI", 200, int)          # must match the scan resolution
+BORDER_MM = _env("BORDER_MM", 5)           # ignore this much at each edge
+DARK_MARGIN = _env("DARK_MARGIN", 50)      # "ink" = this much darker than the paper
+BLANK_LIMIT = _env("BLANK_LIMIT", 0.1)     # % ink below which a page is blank
+CHROMA_MARGIN = _env("CHROMA_MARGIN", 40)  # "coloured" = this much more saturated than the paper
+COLOUR_LIMIT = _env("COLOUR_LIMIT", 0.2)   # % coloured above which a page stays in colour
+JPEG_QUALITY = _env("JPEG_QUALITY", 75, int)
+ANALYSIS_REDUCE = 2  # analyse at half size: faster on a Pi 1, and smooths out specks
 # ----------------------------------------------------------------------------
 
 

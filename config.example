@@ -1,0 +1,26 @@
+# Configuration for the scanned-post pipeline.
+# Installed to /etc/post-scan/config (readable by root and the saned group only,
+# because later steps will keep an API key and email password here).
+# Shell syntax: KEY=value, no spaces around '='.
+
+# Where batches are queued and kept
+POST_BASE=/srv/post
+
+# Scanner. The scan button passes its own device name; this is the fallback.
+SCANNER_DEVICE='fujitsu:ScanSnap S510M:0000'   # see: scanimage -L
+SCAN_SOURCE='ADF Duplex'
+SCAN_DPI=200
+PAGE_WIDTH_MM=210     # A4
+PAGE_HEIGHT_MM=297
+
+# Page processing (see bin/post-process.py for what each one means)
+BORDER_MM=5
+DARK_MARGIN=50
+BLANK_LIMIT=0.1
+CHROMA_MARGIN=40
+COLOUR_LIMIT=0.2
+JPEG_QUALITY=75
+
+# OCR
+OCR_LANG=eng
+ROTATE_THRESHOLD=8

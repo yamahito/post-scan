@@ -1,13 +1,24 @@
 #!/bin/bash
-# Install the scanned-post pipeline. Run on the Pi from this folder: sudo ./install.sh
+# Install or update the scanned-post pipeline. Run from the repo: sudo ./install.sh
 set -euo pipefail
 cd "$(dirname "$0")"
+
 install -d -o saned -g scanner -m 2775 /srv/post/{scanning,inbox,work,done,failed}
-install -m 755 post-process.py post-worker.sh /usr/local/bin/
-install -m 755 post-scan.sh /etc/scanbd/scripts/
-install -m 644 post-worker.path post-worker.service /etc/systemd/system/
+install -m 755 bin/post-process.py bin/post-worker.sh /usr/local/bin/
+install -d /etc/scanbd/scripts
+install -m 755 scanbd/post-scan.sh /etc/scanbd/scripts/
+
+# Configuration: install the example only if there's no real config yet
+install -d -m 750 -o root -g scanner /etc/post-scan
+if [[ ! -e /etc/post-scan/config ]]; then
+  install -m 640 -o root -g scanner config.example /etc/post-scan/config
+  echo "Created /etc/post-scan/config from config.example: check it."
+fi
+
+install -m 644 systemd/post-worker.{path,service} /etc/systemd/system/
 systemctl daemon-reload
 systemctl reset-failed post-worker.service post-worker.path 2>/dev/null || true
 systemctl enable post-worker.path
 systemctl restart post-worker.path
+
 echo "Installed. Follow progress with: journalctl -f -t post-scan -t post-worker"

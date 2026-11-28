@@ -4,7 +4,8 @@
 set -uo pipefail
 umask 002
 shopt -s nullglob
-BASE=/srv/post
+set -a; [[ -r /etc/post-scan/config ]] && . /etc/post-scan/config; set +a
+BASE=${POST_BASE:-/srv/post}
 
 # A batch left in work/ means a previous run was interrupted: retry it.
 for d in "$BASE"/work/*/; do
