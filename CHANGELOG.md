@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.0](https://github.com/yamahito/post-scan/compare/post-scan-v1.1.0...post-scan-v1.2.0) (2026-11-28)
+
+
+### Features
+
+* email each letter with its summary ([f79ff5f](https://github.com/yamahito/post-scan/commit/f79ff5f924f7c7e4faf8bfd94ede739b445935c9))
+
+
+### Bug Fixes
+
+* **summarise:** keep actions to the next steps for the letter ([c364955](https://github.com/yamahito/post-scan/commit/c364955ba78c899de65beef3231249a700c5e622))
+* **summarise:** keep PDF names short and cut at word boundaries ([97606c8](https://github.com/yamahito/post-scan/commit/97606c855275e8eea6259515e9ce8ae668576346))
+
 ## [1.1.0](https://github.com/yamahito/post-scan/compare/post-scan-v1.0.0...post-scan-v1.1.0) (2026-11-28)
 
 
