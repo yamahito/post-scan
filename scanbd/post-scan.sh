@@ -13,9 +13,12 @@ TS=$(date +%Y%m%d-%H%M%S)
 TMP="$BASE/scanning/$TS"
 mkdir -p "$TMP"
 logger -t post-scan "button on $DEVICE, scanning to $TMP"
-scanimage -d "$DEVICE" --source "${SCAN_SOURCE:-ADF Duplex}" --mode Color \
+# SCAN_EXTRA_OPTS is deliberately unquoted: it holds model-specific options.
+# shellcheck disable=SC2086
+scanimage -d "$DEVICE" --source "${SCAN_SOURCE:-ADF Duplex}" --mode "${SCAN_MODE:-Color}" \
   --resolution "${SCAN_DPI:-200}" \
   --page-width "$W" --page-height "$H" -x "$W" -y "$H" \
+  ${SCAN_EXTRA_OPTS:-} \
   --format=tiff --batch="$TMP/page-%02d.tif"
 rc=$?
 n=$(find "$TMP" -name 'page-*.tif' | wc -l)

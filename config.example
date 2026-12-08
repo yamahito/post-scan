@@ -6,9 +6,15 @@
 # Where batches are queued and kept
 POST_BASE=/srv/post
 
-# Scanner. The scan button passes its own device name; this is the fallback.
-SCANNER_DEVICE='fujitsu:ScanSnap S510M:0000'   # see: scanimage -L
+# Scanner. setup.sh fills these in from scanners/<model>.conf, or by
+# discovering them. The scan button passes its own device name; this is the
+# fallback for manual runs (see: scanimage -L).
+SCANNER_DEVICE='fujitsu:ScanSnap S510M:0000'
+SCANNER_MODEL='ScanSnap S510M'
 SCAN_SOURCE='ADF Duplex'
+SCAN_MODE='Color'
+SCAN_BUTTON='scan'
+SCAN_EXTRA_OPTS=''
 SCAN_DPI=200
 PAGE_WIDTH_MM=210     # A4
 PAGE_HEIGHT_MM=297
