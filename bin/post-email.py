@@ -42,6 +42,17 @@ def nice_date(iso, with_day=True):
     return d.strftime("%a %-d %b %Y" if with_day else "%-d %b %Y")
 
 
+def nice_time(hhmm):
+    """'09:50' -> '9:50am'; None or rubbish -> None."""
+    try:
+        h, m = (int(x) for x in hhmm.split(":"))
+    except (AttributeError, ValueError):
+        return None
+    suffix = "am" if h < 12 else "pm"
+    h = h % 12 or 12
+    return f"{h}:{m:02d}{suffix}" if m else f"{h}{suffix}"
+
+
 def scanned_at(folder):
     try:
         return datetime.strptime(folder.name, "%Y%m%d-%H%M%S").strftime("%a %-d %b %Y, %H:%M")
@@ -69,15 +80,36 @@ def compose(folder, pdf):
 
     disp = s.get("disposition", "read")
     label = LABELS.get(disp, disp.title())
+    event = s.get("event") or {}
+    if s.get("deadline") and s.get("deadline") == event.get("date"):
+        s["deadline"] = None           # an appointment's date isn't a deadline
     deadline = nice_date(s.get("deadline"))
     short_deadline = deadline.rsplit(" ", 1)[0] if deadline else None   # drop the year
-    tag = label + (f" by {short_deadline}" if short_deadline and disp in ("respond", "act") else "")
+    event_day = nice_date(event.get("date"))
+    event_time = nice_time(event.get("time"))
+    amount = s.get("amount")
+    meaning = s.get("amount_meaning")
+    if short_deadline and disp in ("respond", "act"):
+        tag = f"{label} by {short_deadline}"
+    elif event_day:
+        tag = "Appointment " + event_day.rsplit(" ", 1)[0] + (f", {event_time}" if event_time else "")
+    else:
+        tag = label
     subject = f"[Post] {tag}: {s.get('title', 'Letter')} ({s.get('sender', 'unknown sender')})"
 
     body = [s.get("summary", "").strip(), ""]
     actions = [a for a in s.get("actions") or [] if a.strip()]
     if actions:
         body += ["To do:"] + [f"  - {a}" for a in actions] + [""]
+    if event_day:
+        body.append(f"When:     {event_day}" + (f", {event_time}" if event_time else ""))
+        if event.get("place"):
+            body.append(f"Where:    {event['place']}")
+    if amount:
+        body.append(f"Amount:   {amount}" + (f" ({meaning})" if meaning else "")
+                    + (f", {s['payment']}" if s.get("payment") else ""))
+    if event_day or amount:
+        body.append("")
     who = s.get("household_member", "unknown")
     addressee = s.get("addressee")
     body += [

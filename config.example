@@ -41,6 +41,10 @@ LLM_MODEL=claude-haiku-5-5
 HOUSEHOLD='Alex: Alex Smith; Mr A Smith
 Sam: Samantha Smith; Mrs S Smith; Sam Smith'
 
+# Anything the summariser should know about how your household deals with
+# post, in plain English. It decides, for example, what can be ignored.
+POST_NOTES='Utility bills are paid by Direct Debit: routine ones can be ignored unless something has changed.'
+
 # Email. The Pi logs in to send, so use an account that exists only for this
 # (e.g. a separate Gmail account with an app password), not your own.
 # Port 465 uses SSL; 587 uses STARTTLS. Leave SMTP_HOST empty to skip email.

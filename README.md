@@ -63,9 +63,18 @@ minutes, for up to 12 hours, before going to `failed/`.
 
 ### What the summary records
 
+The summary is a cover note: it tells the reader what the letter is and
+whether they need to do anything, so they only open the PDF when it matters.
+It doesn't comment on OCR quality, makes sensible guesses, and leaves out
+reference numbers, your own address and marketing.
+
 `summary.json` holds the sender, the letter's date, a short title, a one- or
-two-sentence summary, the addressee as written and which household member
-that is, any actions and deadline, and a **disposition**:
+two-sentence summary written to the reader, the addressee as written and
+which household member that is, up to three actions, a deadline, any
+**appointment** (date, time, place; the email subject then reads e.g.
+`[Post] Appointment Fri 8 Jan, 9:50am: ...`), any **amount** with what it
+means (to pay, paid automatically, in credit...) and how it's paid, and a
+**disposition**:
 
 | Disposition | Meaning |
 |---|---|
@@ -73,6 +82,10 @@ that is, any actions and deadline, and a **disposition**:
 | `read` | Worth reading and understanding, but needs no reply or action |
 | `respond` | Needs a reply to the sender: form, call, booking, opting out |
 | `act` | Needs some other action: pay, attend, renew, cancel, submit a reading |
+
+`POST_NOTES` in the config is plain-English guidance for the summariser about
+your household, for example *"Utility bills are paid by Direct Debit: routine
+ones can be ignored unless something has changed."*
 
 Only the OCR text is sent to the API, never the page images. A typical letter
 uses a couple of thousand tokens: a small fraction of a penny with Claude Haiku.
