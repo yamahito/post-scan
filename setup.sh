@@ -115,6 +115,10 @@ while [[ -z $HOUSEHOLD ]] || [[ ${ADDING:-} == 1 ]]; do
   ADDING=1
 done
 echo
+info "Anything the summariser should know about how you deal with post? For example:"
+info "'Utility bills are paid by Direct Debit: routine ones can be ignored.'"
+POST_NOTES=$(ask "Notes (Enter for none)" "$(current POST_NOTES)")
+echo
 info "Email: the scanner sends each letter from an account that exists only for"
 info "this (a separate Gmail account with an app password), never your own."
 SMTP_HOST=$(ask "Mail server" "$(current SMTP_HOST)")
@@ -131,16 +135,28 @@ install -d -m 750 -o root -g scanner /etc/post-scan
 [[ -e $CONFIG ]] && cp -p "$CONFIG" "$CONFIG.bak" && info "Previous settings kept in $CONFIG.bak"
 export SCANNER_DEVICE=$DEVICE SCANNER_MODEL SCAN_SOURCE SCAN_MODE SCAN_BUTTON SCAN_EXTRA_OPTS \
   PAGE_WIDTH_MM PAGE_HEIGHT_MM ANTHROPIC_API_KEY=$API_KEY HOUSEHOLD SMTP_HOST SMTP_PORT \
-  SMTP_USER SMTP_PASSWORD MAIL_FROM="Post scanner <$SMTP_USER>" MAIL_TO
-python3 - config.example > "$CONFIG.new" <<'PY'
-import os, re, shlex, sys
-keys = ["SCANNER_DEVICE", "SCANNER_MODEL", "SCAN_SOURCE", "SCAN_MODE", "SCAN_BUTTON",
-        "SCAN_EXTRA_OPTS", "PAGE_WIDTH_MM", "PAGE_HEIGHT_MM", "ANTHROPIC_API_KEY",
-        "HOUSEHOLD", "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD",
-        "MAIL_FROM", "MAIL_TO"]
+  SMTP_USER SMTP_PASSWORD MAIL_FROM="Post scanner <$SMTP_USER>" MAIL_TO POST_NOTES
+python3 - config.example "$CONFIG.bak" > "$CONFIG.new" <<'PY'
+# Start from config.example; keep any setting from the previous config; then
+# apply the answers given above.
+import os, re, shlex, subprocess, sys
+answered = ["SCANNER_DEVICE", "SCANNER_MODEL", "SCAN_SOURCE", "SCAN_MODE", "SCAN_BUTTON",
+            "SCAN_EXTRA_OPTS", "PAGE_WIDTH_MM", "PAGE_HEIGHT_MM", "ANTHROPIC_API_KEY",
+            "HOUSEHOLD", "POST_NOTES", "SMTP_HOST", "SMTP_PORT", "SMTP_USER",
+            "SMTP_PASSWORD", "MAIL_FROM", "MAIL_TO"]
 text = open(sys.argv[1]).read()
-for k in keys:
-    v = os.environ.get(k, "")
+old = {}
+if os.path.exists(sys.argv[2]):
+    out = subprocess.run(["env", "-i", "bash", "-c", 'set -a; . "$1"; env -0', "_", sys.argv[2]],
+                         capture_output=True, text=True).stdout
+    old = dict(item.split("=", 1) for item in out.split("\0") if "=" in item)
+for k in re.findall(r"^([A-Z_]+)=", text, flags=re.M):
+    if k in answered:
+        v = os.environ.get(k, "")
+    elif k in old:
+        v = old[k]
+    else:
+        continue
     # replace "KEY=..." including a quoted value that may span several lines
     text = re.sub(rf"^{k}=('[^']*'|\S*)[^\n]*", lambda m: f"{k}={shlex.quote(v)}",
                   text, count=1, flags=re.M)
