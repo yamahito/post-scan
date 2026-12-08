@@ -13,6 +13,7 @@ Settings (from /etc/post-scan/config via the environment):
 Exit status: 0 sent, 1 failed (worth retrying), 3 email not configured.
 
 Usage: post-email.py DIR
+       post-email.py --test     send a short test message
 """
 import json
 import os
@@ -94,6 +95,7 @@ def compose(folder, pdf):
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
+    test = sys.argv[1] == "--test"
     folder = Path(sys.argv[1])
     env = os.environ.get
     host, to = env("SMTP_HOST", "").strip(), env("MAIL_TO", "").strip()
@@ -104,23 +106,32 @@ def main():
     user, password = env("SMTP_USER", ""), env("SMTP_PASSWORD", "")
     sender = env("MAIL_FROM", "") or user
 
-    pdfs = sorted(folder.glob("*.pdf"))
-    if not pdfs:
-        print("no PDF to send")
-        return 1
-    pdf = pdfs[0]
+    pdf = None
+    if test:
+        subject = "[Post] Test message from the post scanner"
+        body = (f"This is a test from post-scan on {socket.gethostname()}.\n"
+                "If you can read it, scanned letters will arrive here too.")
+    else:
+        pdfs = sorted(folder.glob("*.pdf"))
+        if not pdfs:
+            print("no PDF to send")
+            return 1
+        pdf = pdfs[0]
+        subject, body = compose(folder, pdf)
 
-    subject, body = compose(folder, pdf)
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = sender
     msg["To"] = to
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = make_msgid(domain=socket.gethostname())
-    msg["X-Post-Scan-Batch"] = folder.name
-    msg.set_content(body + f"\n\nAttached: {pdf.name}\n")
-    msg.add_attachment(pdf.read_bytes(), maintype="application", subtype="pdf",
-                       filename=pdf.name)
+    if pdf:
+        msg["X-Post-Scan-Batch"] = folder.name
+        msg.set_content(body + f"\n\nAttached: {pdf.name}\n")
+        msg.add_attachment(pdf.read_bytes(), maintype="application", subtype="pdf",
+                           filename=pdf.name)
+    else:
+        msg.set_content(body + "\n")
 
     try:
         ctx = ssl.create_default_context()
