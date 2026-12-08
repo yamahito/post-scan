@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.0](https://github.com/yamahito/post-scan/compare/post-scan-v1.2.0...post-scan-v1.3.0) (2026-12-08)
+
+
+### Features
+
+* **scanner:** per-model scanner profiles ([c481767](https://github.com/yamahito/post-scan/commit/c481767647bce7bca702a001283179b9ceeb708e))
+* **setup:** guided setup with scanner discovery ([2e25013](https://github.com/yamahito/post-scan/commit/2e2501353df7f63f37dd8a384fef0c7693249432))
+* **summarise:** write a cover note for the reader ([f97842e](https://github.com/yamahito/post-scan/commit/f97842ed6c247918189ffbabf340e3c078397672))
+
+
+### Bug Fixes
+
+* **setup:** keep previous settings when run again ([c212a5a](https://github.com/yamahito/post-scan/commit/c212a5ab0958c6a6ca268251e0b8000114d55c14))
+
 ## [1.2.0](https://github.com/yamahito/post-scan/compare/post-scan-v1.1.0...post-scan-v1.2.0) (2026-11-28)
 
 
