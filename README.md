@@ -13,7 +13,7 @@ emailed to you with that summary in the message.
 ## Hardware it was built on
 
 - Fujitsu ScanSnap S510M (any SANE-supported scanner with a sheet feeder and a
-  scan button exposed as a sensor should work)
+  scan button exposed as a sensor should work; see `scanners/`)
 - Raspberry Pi Model B (2011), Raspberry Pi OS Bookworm, Wi-Fi dongle
 
 A Pi 1 does all of this, but OCR takes about four minutes a page. That's why
@@ -91,32 +91,45 @@ uses a couple of thousand tokens: a small fraction of a penny with Claude Haiku.
 
 ## Installing
 
-Prerequisites on the Pi:
+> **New to Linux, or setting this up with an AI assistant?** Give your
+> assistant this repository's address and ask it to follow
+> [docs/ASSISTANT.md](docs/ASSISTANT.md). It covers what to get ready, each
+> step, and what to do when something goes wrong.
+
+You need a Debian, Ubuntu or Raspberry Pi OS computer with the scanner
+plugged in, and ideally a Claude API key and a separate email account for
+sending (see the guide). Then:
 
 ```
-sudo apt install sane-utils scanbd python3-pil python3-numpy img2pdf ocrmypdf tesseract-ocr-eng
-sudo usermod -aG scanner $USER
+curl -fsSL https://github.com/yamahito/post-scan/releases/latest/download/post-scan.tar.gz \
+  | tar xz -C /tmp && sudo /tmp/post-scan/setup.sh
 ```
 
-Point scanbd's scan action at the script: in `/etc/scanbd/scanbd.conf`, in
-`action scan`, set `script = "post-scan.sh"`. It's also worth making it
-trigger on `from-value = 0`, `to-value = 1`.
+`setup.sh` installs the packages, finds the scanner, works out its settings
+(from `scanners/` for known models, or by asking you to press its button),
+asks for your settings, connects the button, offers to stop the computer
+sleeping, and sends a test email. Run it again at any time; it keeps your
+answers as defaults. `cat /usr/local/share/post-scan/VERSION` shows what's
+installed.
 
-Then install the latest release (no git needed on the Pi):
+**Updating:** download the latest release the same way and run
+`sudo /tmp/post-scan/install.sh`, which updates the code and leaves your
+config alone. After an update, compare `/etc/post-scan/config` with
+`config.example` for new settings, or run `setup.sh` again.
 
-```
-curl -fsSL https://github.com/OWNER/post-scan/releases/latest/download/post-scan.tar.gz \
-  | tar xz -C /tmp && sudo /tmp/post-scan/install.sh
-```
+### Scanner models
 
-Run the same command to update. Your config is never overwritten (so after
-an update, compare it with `config.example` for new settings), and
-`cat /usr/local/share/post-scan/VERSION` shows what's installed. Then check
-`/etc/post-scan/config`, especially `SCANNER_DEVICE` (see `scanimage -L`),
-`ANTHROPIC_API_KEY`, `HOUSEHOLD` and the email settings.
+Settings that differ between scanners live in `scanners/<model>.conf` (see
+[scanners/README.md](scanners/README.md)). If yours isn't there, `setup.sh`
+discovers its settings and gives you a link to contribute the profile back.
 
-(Release downloads only work without a login on a public repository. On a
-private one you'd need a token and the GitHub API.)
+### Installing by hand
+
+If you'd rather not use `setup.sh`: install `sane-utils scanbd python3-pil
+python3-numpy img2pdf ocrmypdf tesseract-ocr-eng`, add yourself to the
+`scanner` group, and in `/etc/scanbd/scanbd.conf`'s `action scan` set
+`script = "post-scan.sh"`, `from-value = 0` and `to-value = 1`. Run
+`sudo ./install.sh` from the release, then edit `/etc/post-scan/config`.
 
 ## Releasing
 
